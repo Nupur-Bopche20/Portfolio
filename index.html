@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nupur Bopche — Data Science, AI/ML, Computer Vision</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEEEE1;
+    --paper-dim:#E4E4D3;
+    --ink:#171C13;
+    --ink-soft:#454F3D;
+    --moss:#3E5230;
+    --sage:#7C8D68;
+    --amber:#C67A3B;
+    --line:#C7C6AF;
+    --white:#F8F8EF;
+    --radius:2px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--amber); color:var(--white);}
+
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  h1,h2,h3{font-family:'Space Grotesk', sans-serif; font-weight:600; letter-spacing:-0.01em;}
+
+  /* background grid — detection-canvas feel */
+  .grid-bg{
+    position:fixed; inset:0; z-index:-1;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:48px 48px;
+    opacity:0.35;
+  }
+
+  .wrap{max-width:920px; margin:0 auto; padding:0 28px;}
+
+  /* ---- nav ---- */
+  header.site{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,238,225,0.88);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  nav{
+    display:flex; align-items:center; justify-content:space-between;
+    max-width:920px; margin:0 auto; padding:16px 28px;
+  }
+  .logo{
+    font-family:'IBM Plex Mono', monospace; font-size:14px; font-weight:600;
+    display:flex; align-items:center; gap:8px;
+  }
+  .logo .dot{width:8px; height:8px; background:var(--amber); border-radius:50%; display:inline-block;}
+  nav ul{list-style:none; display:flex; gap:26px;}
+  nav a{color:var(--ink-soft); text-decoration:none; font-size:14px; font-family:'IBM Plex Mono',monospace; transition:color .15s;}
+  nav a:hover, nav a:focus-visible{color:var(--amber);}
+  .navlinks{display:flex;}
+  @media (max-width:640px){
+    .navlinks{gap:14px;}
+    nav a{font-size:12px;}
+  }
+
+  /* ---- detection tag / bbox corner motif ---- */
+  .bbox{
+    position:relative;
+    border:1px solid var(--ink);
+    padding:22px;
+    background:var(--white);
+  }
+  .bbox::before, .bbox::after,
+  .bbox .c2::before, .bbox .c2::after{
+    content:""; position:absolute; width:14px; height:14px;
+    border-color:var(--amber); border-style:solid; border-width:0;
+  }
+  .bbox::before{top:-1px; left:-1px; border-top-width:3px; border-left-width:3px;}
+  .bbox::after{bottom:-1px; right:-1px; border-bottom-width:3px; border-right-width:3px;}
+
+  .tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+    text-transform:lowercase;
+    background:var(--ink); color:var(--white);
+    padding:3px 8px;
+    letter-spacing:0.02em;
+  }
+  .tag .conf{color:var(--amber);}
+
+  /* ---- hero ---- */
+  .hero{padding:100px 0 70px;}
+  .hero .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--moss);
+    display:flex; align-items:center; gap:10px; margin-bottom:26px;
+  }
+  .hero .eyebrow .rule{flex:1; max-width:60px; height:1px; background:var(--line);}
+  .hero-box{
+    position:relative;
+    border:1.5px dashed var(--sage);
+    padding:44px 40px;
+  }
+  .hero-box::before, .hero-box::after{
+    content:""; position:absolute; width:20px; height:20px;
+    border-color:var(--amber); border-style:solid; border-width:0;
+  }
+  .hero-box::before{top:-2px; left:-2px; border-top-width:3px; border-left-width:3px;}
+  .hero-box::after{bottom:-2px; right:-2px; border-bottom-width:3px; border-right-width:3px;}
+  .hero h1{
+    font-size:clamp(2.4rem, 6vw, 4.2rem);
+    line-height:1.02;
+    margin-bottom:18px;
+  }
+  .hero h1 .accent{color:var(--moss);}
+  .hero p.lead{
+    max-width:560px; font-size:1.08rem; color:var(--ink-soft); margin-bottom:26px;
+  }
+  .taglist{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:30px;}
+  .taglist .tag{background:transparent; color:var(--ink); border:1px solid var(--ink);}
+  .contact-row{display:flex; flex-wrap:wrap; gap:18px; font-family:'IBM Plex Mono',monospace; font-size:13.5px;}
+  .contact-row a{color:var(--moss); text-decoration:none; border-bottom:1px solid transparent;}
+  .contact-row a:hover{border-bottom-color:var(--moss);}
+
+  /* ---- section shell ---- */
+  section{padding:64px 0;}
+  section + section{border-top:1px solid var(--line);}
+  .section-head{display:flex; align-items:baseline; gap:16px; margin-bottom:36px;}
+  .section-head .idx{font-family:'IBM Plex Mono',monospace; color:var(--amber); font-size:13px;}
+  .section-head h2{font-size:1.7rem;}
+  .section-head .rule{flex:1; height:1px; background:var(--line);}
+
+  /* ---- about ---- */
+  .about-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:40px;}
+  @media (max-width:720px){.about-grid{grid-template-columns:1fr;}}
+  .stat{
+    border-left:2px solid var(--moss); padding-left:14px; margin-bottom:18px;
+  }
+  .stat .num{font-family:'Space Grotesk',sans-serif; font-size:1.7rem; font-weight:700; color:var(--moss);}
+  .stat .label{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em;}
+
+  /* ---- experience timeline ---- */
+  .tl-item{
+    display:grid; grid-template-columns:150px 1fr; gap:24px;
+    padding:22px 0; border-top:1px solid var(--line);
+  }
+  .tl-item:first-child{border-top:none;}
+  @media (max-width:640px){.tl-item{grid-template-columns:1fr; gap:6px;}}
+  .tl-date{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--amber); padding-top:3px;}
+  .tl-role{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.08rem; margin-bottom:4px;}
+  .tl-org{color:var(--moss); font-size:0.92rem; margin-bottom:10px;}
+  .tl-item ul{padding-left:18px; color:var(--ink-soft); font-size:0.95rem;}
+  .tl-item li{margin-bottom:5px;}
+
+  /* ---- publications / projects cards ---- */
+  .card-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:720px){.card-grid{grid-template-columns:1fr;}}
+  .card{padding:24px;}
+  .card .top-row{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px;}
+  .card h3{font-size:1.05rem; line-height:1.3;}
+  .card p{font-size:0.92rem; color:var(--ink-soft); margin-top:8px;}
+  .card .meta{margin-top:14px; font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--sage);}
+  .card a.pub-link{display:inline-block; margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--moss); text-decoration:none; border-bottom:1px solid var(--moss);}
+
+  /* ---- skills ---- */
+  .skill-block{margin-bottom:22px;}
+  .skill-block .cat{font-family:'IBM Plex Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; color:var(--sage); margin-bottom:10px;}
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px;
+    border:1px solid var(--line); padding:5px 10px; background:var(--white);
+  }
+
+  /* ---- education table ---- */
+  table{width:100%; border-collapse:collapse; font-size:0.92rem;}
+  th{
+    text-align:left; font-family:'IBM Plex Mono',monospace; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:0.04em; color:var(--sage);
+    padding:10px 8px; border-bottom:1px solid var(--ink);
+  }
+  td{padding:12px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  td.score{font-family:'IBM Plex Mono',monospace; color:var(--moss); font-weight:600;}
+
+  /* ---- certs / achievements ---- */
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:40px;}
+  @media (max-width:720px){.two-col{grid-template-columns:1fr;}}
+  .list-plain{list-style:none;}
+  .list-plain li{
+    padding:10px 0 10px 22px; border-top:1px solid var(--line); position:relative; font-size:0.93rem; color:var(--ink-soft);
+  }
+  .list-plain li:first-child{border-top:none;}
+  .list-plain li::before{content:"›"; position:absolute; left:0; color:var(--amber); font-family:'IBM Plex Mono',monospace;}
+
+  /* ---- footer / contact ---- */
+  footer{padding:70px 0 60px; text-align:center;}
+  footer h2{font-size:2rem; margin-bottom:14px;}
+  footer p{color:var(--ink-soft); max-width:440px; margin:0 auto 26px;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--ink); color:var(--white); text-decoration:none;
+    padding:12px 22px; font-family:'IBM Plex Mono',monospace; font-size:13.5px;
+    border:1px solid var(--ink); transition:background .15s, color .15s;
+  }
+  .btn:hover{background:transparent; color:var(--ink);}
+  .foot-links{margin-top:34px; display:flex; justify-content:center; gap:22px; font-family:'IBM Plex Mono',monospace; font-size:12.5px;}
+  .foot-links a{color:var(--ink-soft); text-decoration:none;}
+  .foot-links a:hover{color:var(--amber);}
+
+  /* reveal on scroll */
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{opacity:1; transform:none; transition:none;}
+    html{scroll-behavior:auto;}
+  }
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<header class="site">
+  <nav>
+    <div class="logo"><span class="dot"></span>N. BOPCHE</div>
+    <ul class="navlinks">
+      <li><a href="#about">about</a></li>
+      <li><a href="#experience">experience</a></li>
+      <li><a href="#work">work</a></li>
+      <li><a href="#skills">skills</a></li>
+      <li><a href="#contact">contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="eyebrow"><span class="rule"></span>PORTFOLIO / 2026</div>
+    <div class="hero-box">
+      <div class="tag" style="margin-bottom:20px;">class: ml_engineer <span class="conf">conf 0.99</span></div>
+      <h1>Nupur Bopche<br><span class="accent">builds systems that see.</span></h1>
+      <p class="lead">Data scientist working across <strong>computer vision, generative AI, and enterprise ML pipelines</strong> — currently training vision models to identify crop pests at 98%+ accuracy, and building document-intelligence workflows at Baker Hughes.</p>
+      <div class="taglist">
+        <span class="tag">Computer Vision</span>
+        <span class="tag">Vision Transformers</span>
+        <span class="tag">Generative AI</span>
+        <span class="tag">Databricks / Azure ML</span>
+      </div>
+      <div class="contact-row">
+        <a href="mailto:nupurbopche633@gmail.com">nupurbopche633@gmail.com</a>
+        <a href="tel:+919770359324">+91 97703 59324</a>
+        <a href="#" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a href="#" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="section-head"><span class="idx">01</span><h2>About</h2><span class="rule"></span></div>
+    <div class="about-grid">
+      <div class="reveal">
+        <p style="margin-bottom:16px;">I'm an M.Tech candidate in Information Technology at <strong>NIT Raipur</strong>, working at the intersection of computer vision and applied ML. My thesis builds Vision Transformer and DINOv2 models for agricultural pest classification — research that's led to two publications, including one at Elsevier's FTNCT 2025.</p>
+        <p>Alongside research, I'm currently a Data Science Intern at <strong>Baker Hughes</strong>, where I build document-intelligence and enterprise AI pipelines on Azure and Databricks. I like problems where a model's output has to hold up in front of a real user — a farmer deciding whether to spray a field, or an analyst trusting an extracted table.</p>
+      </div>
+      <div class="reveal">
+        <div class="stat"><div class="num">98.35%</div><div class="label">peak classification accuracy, DINOv2 pest model</div></div>
+        <div class="stat"><div class="num">2</div><div class="label">publications — Elsevier FTNCT 2025, CVIP 2026</div></div>
+        <div class="stat"><div class="num">Rank 2</div><div class="label">university rank, B.Tech, UIT Barkatullah</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience">
+    <div class="section-head"><span class="idx">02</span><h2>Experience</h2><span class="rule"></span></div>
+
+    <div class="tl-item reveal">
+      <div class="tl-date">Jan 2026 — Present</div>
+      <div>
+        <div class="tl-role">Data Science Intern</div>
+        <div class="tl-org">Baker Hughes, Bengaluru</div>
+        <ul>
+          <li>Built intelligent document-processing workflows with Azure Document Intelligence, Azure ML, Python, and pdfplumber to extract structured data from complex PDFs.</li>
+          <li>Developed AI-assisted table-understanding workflows using LLM-based approaches for semi-structured documents.</li>
+          <li>Built enterprise AI solutions on Databricks — ETL pipelines, Unity Catalog, Lakehouse Federation, UC Functions, ML models, AI agents, and Databricks Apps (Streamlit).</li>
+          <li>Collaborated via Rally and GitHub in an Agile team.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tl-item reveal">
+      <div class="tl-date">Jun 2025</div>
+      <div>
+        <div class="tl-role">Cyber Security Analyst — Forage</div>
+        <div class="tl-org">Clifford Chance</div>
+        <ul><li>Simulated enterprise cyber incident response and GDPR-compliant security strategies.</li></ul>
+      </div>
+    </div>
+
+    <div class="tl-item reveal">
+      <div class="tl-date">Oct — Nov 2023</div>
+      <div>
+        <div class="tl-role">Web Development Virtual Intern</div>
+        <div class="tl-org">BharatIntern</div>
+        <ul><li>Built responsive web applications using HTML, CSS, and JavaScript.</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="work">
+    <div class="section-head"><span class="idx">03</span><h2>Publications</h2><span class="rule"></span></div>
+    <div class="card-grid">
+      <div class="card bbox reveal">
+        <div class="top-row">
+          <h3>ViT-PestNet: Vision Transformer-Based Agricultural Pest Classification</h3>
+          <span class="tag">98.21% <span class="conf">acc</span></span>
+        </div>
+        <p>A Vision Transformer framework for classifying agricultural pests, evaluated across 12 pest classes. Published at Elsevier, FTNCT 2025.</p>
+        <div class="meta">elsevier · ftnct 2025</div>
+        <a class="pub-link" href="#" target="_blank" rel="noopener">View publication ↗</a>
+      </div>
+      <div class="card bbox reveal">
+        <div class="top-row">
+          <h3>DINOv2-Powered Agricultural Pest Classification & Advisory System</h3>
+          <span class="tag">98.35% <span class="conf">acc</span></span>
+        </div>
+        <p>A DINOv2-based pest classification framework spanning 23 pest classes, paired with weather-aware pest analysis and pesticide recommendations via a Streamlit app.</p>
+        <div class="meta">accepted · cvip 2026</div>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top:56px;"><span class="idx">04</span><h2>Projects</h2><span class="rule"></span></div>
+    <div class="card-grid">
+      <div class="card bbox reveal">
+        <div class="top-row">
+          <h3>Transformer-Based Pest Classification & Advisory (M.Tech Thesis)</h3>
+          <span class="tag">98.35% <span class="conf">acc</span></span>
+        </div>
+        <p>End-to-end ViT and DINOv2 pest-classification system with an integrated Streamlit app for weather-aware analysis and pesticide recommendations.</p>
+        <div class="meta">pytorch · vit · dinov2 · streamlit</div>
+      </div>
+      <div class="card bbox reveal">
+        <div class="top-row">
+          <h3>House Rent Prediction</h3>
+          <span class="tag">84% <span class="conf">acc</span></span>
+        </div>
+        <p>LightGBM model predicting house rent prices, deployed behind a Flask API with an interactive web interface.</p>
+        <div class="meta">lightgbm · flask</div>
+      </div>
+      <div class="card bbox reveal">
+        <div class="top-row">
+          <h3>Sign Language Detection</h3>
+          <span class="tag">real-time</span>
+        </div>
+        <p>Real-time sign-language recognition system converting gestures to text using OpenCV, MediaPipe, and deep learning.</p>
+        <div class="meta">opencv · mediapipe · python</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="section-head"><span class="idx">05</span><h2>Skills</h2><span class="rule"></span></div>
+    <div class="skill-block reveal">
+      <div class="cat">Programming</div>
+      <div class="chip-row">
+        <span class="chip">Python</span><span class="chip">C</span><span class="chip">C++</span><span class="chip">SQL</span><span class="chip">JavaScript</span><span class="chip">HTML</span><span class="chip">CSS</span>
+      </div>
+    </div>
+    <div class="skill-block reveal">
+      <div class="cat">AI / ML</div>
+      <div class="chip-row">
+        <span class="chip">PyTorch</span><span class="chip">ViT</span><span class="chip">DINOv2</span><span class="chip">Azure ML</span><span class="chip">Generative AI</span><span class="chip">Computer Vision</span><span class="chip">NumPy</span><span class="chip">Pandas</span><span class="chip">Scikit-learn</span><span class="chip">Matplotlib</span><span class="chip">TensorFlow</span>
+      </div>
+    </div>
+    <div class="skill-block reveal">
+      <div class="cat">Data Engineering</div>
+      <div class="chip-row">
+        <span class="chip">Databricks</span><span class="chip">ETL</span><span class="chip">Unity Catalog</span><span class="chip">Lakehouse Federation</span><span class="chip">UC Functions</span>
+      </div>
+    </div>
+    <div class="skill-block reveal">
+      <div class="cat">Tools</div>
+      <div class="chip-row">
+        <span class="chip">Azure Document Intelligence</span><span class="chip">GitHub</span><span class="chip">Git</span><span class="chip">Flask</span><span class="chip">Streamlit</span><span class="chip">Rally</span><span class="chip">Google Colab</span><span class="chip">Jupyter</span><span class="chip">VS Code</span><span class="chip">SQL Workbench</span><span class="chip">VirtualBox</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="education">
+    <div class="section-head"><span class="idx">06</span><h2>Education</h2><span class="rule"></span></div>
+    <div class="reveal" style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Degree</th><th>Institute</th><th>Year</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><td>M.Tech, Information Technology</td><td>NIT Raipur</td><td>2024–2026</td><td class="score">9.15</td></tr>
+          <tr><td>B.Tech, Computer Science & Engineering</td><td>UIT Barkatullah, Bhopal</td><td>2020–2024</td><td class="score">8.81</td></tr>
+          <tr><td>CBSE Class XII</td><td>Gurudev Int. Public School, Balaghat</td><td>2019–2020</td><td class="score">95%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="more">
+    <div class="section-head"><span class="idx">07</span><h2>Certifications & Achievements</h2><span class="rule"></span></div>
+    <div class="two-col">
+      <ul class="list-plain reveal">
+        <li>GATE 2024 Qualified</li>
+        <li>ISRO Remote Sensing & Digital Image Analysis</li>
+        <li>Cisco Introduction to Cyber Security</li>
+        <li>Coursera Introduction to Python</li>
+        <li>TCS Forage Cyber Security Simulation</li>
+        <li>AICTE / NIT Raipur Generative AI Workshop</li>
+      </ul>
+      <ul class="list-plain reveal">
+        <li>University Rank 2, B.Tech, all engineering branches — UIT Barkatullah University</li>
+        <li>Winner & Player of the Match, Baker Hughes Cricket Tournament</li>
+        <li>Medals and shields for Poster Making, Essay Writing, Debate, Dance, and Ramp Walk competitions</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer id="contact">
+    <div class="tag" style="margin-bottom:18px;">status: open_to_work <span class="conf">conf 1.0</span></div>
+    <h2>Let's talk.</h2>
+    <p>Open to data science, ML, and computer vision roles — reach out directly or find me on LinkedIn / GitHub.</p>
+    <a class="btn" href="mailto:nupurbopche633@gmail.com">Email me →</a>
+    <div class="foot-links">
+      <a href="tel:+919770359324">+91 97703 59324</a>
+      <a href="#" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="#" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+  const items = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  }, {threshold:0.12});
+  items.forEach(i=>io.observe(i));
+</script>
+
+</body>
+</html>
